@@ -1,9 +1,41 @@
 fragment OrderCreatedWebhookPayload on OrderCreated {
   order {
-    userEmail
     id
     number
+    userEmail
+    created
+    paymentStatus
+    total {
+      gross {
+        amount
+        currency
+      }
+    }
+    lines {
+      quantity
+      variant {
+        id
+        name
+        pricing {
+          price {
+            gross {
+              amount
+              currency
+            }
+          }
+        }
+        product {
+          id
+          name
+          metadata {
+            key
+            value
+          }
+        }
+      }
+    }
     user {
+      id
       email
       firstName
       lastName
