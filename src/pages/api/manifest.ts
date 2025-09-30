@@ -31,6 +31,16 @@ export default createManifestHandler({
                     }
                     lines {
                       quantity
+                      unitPrice { 
+                        gross { 
+                          amount 
+                          currency 
+                        } 
+                        net {
+                          amount 
+                          currency
+                        } 
+                      }
                       variant {
                         id
                         name

@@ -25,6 +25,16 @@ type OrderCreatedPayload = {
     };
     lines: Array<{
       quantity: number;
+      unitPrice: {
+        gross: {
+          amount: number;
+          currency: string;
+        };
+        net: {
+          amount: number;
+          currency: string;
+        };
+      };
       variant: {
         id: string;
         name: string;
@@ -72,6 +82,16 @@ export const orderCreatedWebhook = new SaleorAsyncWebhook<OrderCreatedPayload>({
             }
             lines {
               quantity
+              unitPrice { 
+                gross { 
+                  amount 
+                  currency 
+                } 
+                net {
+                  amount 
+                  currency
+                } 
+              }
               variant {
                 id
                 name
@@ -126,8 +146,8 @@ export default orderCreatedWebhook.createHandler(async (req: NextApiRequest, res
 
     order.lines.forEach((line) => {
       const quantity = line.quantity;
-      const productName = line.variant.product.name;
-      const unitPrice = line.variant.pricing?.price?.gross?.amount || 0; // Access price from variant
+      const productName = line.variant.name; // line.variant.product.name;
+      const unitPrice = line.unitPrice.gross?.amount || 0;
       const lineAmount = quantity * unitPrice;
 
       orderedItems += `• ${productName}\n`;
@@ -159,12 +179,12 @@ export default orderCreatedWebhook.createHandler(async (req: NextApiRequest, res
       `Thank you,\n` +
       `BulkMagic Team`;
 
-    await axios.post(process.env.SLACK_WEBHOOK_URL!, {
-      channel: process.env.SLACK_CHANNEL,
-      username: process.env.SLACK_USERNAME,
-      icon_emoji: process.env.SLACK_ICON_EMOJI,
-      text: slackMessage,
-    });
+    // await axios.post(process.env.SLACK_WEBHOOK_URL!, {
+    //   channel: process.env.SLACK_CHANNEL,
+    //   username: process.env.SLACK_USERNAME,
+    //   icon_emoji: process.env.SLACK_ICON_EMOJI,
+    //   text: slackMessage,
+    // });
 
     // Send Email Notification
     const transporter = nodemailer.createTransport({
@@ -182,23 +202,24 @@ export default orderCreatedWebhook.createHandler(async (req: NextApiRequest, res
       <html>
         <body>
           <img src="cid:BulkMagicLogo" alt="BulkMagic Logo" style="width: 200px;">
+
           <h2>New Order Notification</h2>
           <table border="1" cellpadding="5">
             <thead>
               <tr>
                 <th>Item</th>
                 <th>Quantity</th>
-                <th>Price</th>
+                <th>Unit Price</th>
                 <th>Amount</th>
               </tr>
             </thead>
             <tbody>
               ${order.lines.map((line) => `
                 <tr>
-                  <td>${line.variant.product.name}</td>
+                  <td>${line.variant.name}</td>
                   <td>${line.quantity}</td>
-                  <td>$${ (line.variant.pricing?.price?.gross?.amount || 0).toFixed(2) }</td>
-                  <td>$${ (line.quantity * (line.variant.pricing?.price?.gross?.amount || 0)).toFixed(2) }</td>
+                  <td>$${ (line.unitPrice.gross?.amount || 0).toFixed(2) }</td>
+                  <td>$${ (line.quantity * (line.unitPrice.gross?.amount || 0)).toFixed(2) }</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -221,7 +242,7 @@ export default orderCreatedWebhook.createHandler(async (req: NextApiRequest, res
       attachments: [
         {
           filename: "Bulk_Magic_Logo.png",
-          path: "public/BulkMagic-logo/Bulk_Magic_Logo.png", // Adjust to correct path
+          path: "public/BulkMagic-logo/Bulk_Magic_Logo.png",
           cid: "BulkMagicLogo",
         },
       ],
